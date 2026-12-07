@@ -7,12 +7,18 @@ import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { favoriSchema } from "@/lib/validators/interaction-annonce"
 
+// Ajouter ou retirer une annonce des favoris de l'utilisateur connecté,
+// après vérification de l'authentification, de l'autorisation et des données.
 export async function toggleFavori(formData: FormData) {
-  // 1. Authentification
+
+  // 1. AUTHENTIFICATION
+
+  // Récupérer et vérifier la session à partir des en-têtes HTTP via Better Auth.
   const session = await auth.api.getSession({
     headers: await headers(),
   })
 
+  // Refuser l'opération si aucune session n'existe.
   if (!session) {
     return {
       success: false,
@@ -20,7 +26,10 @@ export async function toggleFavori(formData: FormData) {
     }
   }
 
-  // 2. Autorisation
+  // 2. AUTORISATION
+
+  // Vérifier que l'utilisateur connecté possède le rôle USER ou ADMIN.
+  // Refuser l'opération si l'utilisateur est AGENT.
   if (
     session.user.role !== "USER" &&
     session.user.role !== "ADMIN"
@@ -32,11 +41,15 @@ export async function toggleFavori(formData: FormData) {
     }
   }
 
-  // 3. Validation Zod
+  // 3. VALIDATION ZOD
+
+  // Récupérer et valider l'identifiant de l'annonce
+  // depuis le formulaire avec le schéma Zod favoriSchema.
   const result = favoriSchema.safeParse({
     annonceId: formData.get("annonceId"),
   })
 
+  // Refuser l'opération si l'identifiant de l'annonce est invalide.
   if (!result.success) {
     return {
       success: false,
@@ -44,9 +57,11 @@ export async function toggleFavori(formData: FormData) {
     }
   }
 
+  // Récupérer l'identifiant de l'annonce validé par Zod.
   const { annonceId } = result.data
 
-  // L'annonce doit exister et être publique
+  // Rechercher l'annonce dans la BDD en vérifiant qu'elle est publiée.
+  // Récupérer uniquement son identifiant.
   const annonce = await prisma.annonce.findFirst({
     where: {
       id: annonceId,
@@ -57,6 +72,7 @@ export async function toggleFavori(formData: FormData) {
     },
   })
 
+  // Refuser l'opération si l'annonce n'existe pas ou n'est pas publiée.
   if (!annonce) {
     return {
       success: false,
@@ -64,6 +80,8 @@ export async function toggleFavori(formData: FormData) {
     }
   }
 
+  // Vérifier si l'annonce existe déjà dans les favoris de l'utilisateur connecté.
+  // La recherche utilise la clé unique composée de userId et annonceId.
   const existing = await prisma.favori.findUnique({
     where: {
       userId_annonceId: {
@@ -73,12 +91,15 @@ export async function toggleFavori(formData: FormData) {
     },
   })
 
+  // Si l'annonce est déjà dans les favoris, supprimer le favori de la BDD.
   if (existing) {
     await prisma.favori.delete({
       where: {
         id: existing.id,
       },
     })
+
+  // Sinon, ajouter l'annonce aux favoris de l'utilisateur connecté.
   } else {
     await prisma.favori.create({
       data: {
@@ -88,10 +109,14 @@ export async function toggleFavori(formData: FormData) {
     })
   }
 
+  // Invalider le cache des pages concernées afin qu'elles affichent
+  // les données actualisées lors de leur prochain rendu.
   revalidatePath(`/annonces/${annonceId}`)
   revalidatePath("/favoris")
   revalidatePath("/dashboard")
 
+  // Retourner un résultat indiquant que l'opération a réussi
+  // et préciser si l'annonce est maintenant dans les favoris.
   return {
     success: true,
     isFavorite: !existing,

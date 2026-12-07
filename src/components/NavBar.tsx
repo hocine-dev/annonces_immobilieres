@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   UserRound,
   LayoutDashboard,
+  Calculator,
 } from "lucide-react"
 
 import { auth } from "@/lib/auth"
@@ -69,6 +70,14 @@ export async function Navbar() {
             Annonces
           </Link>
 
+          <Link href="/estimation" className="relative py-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">
+            Estimer mon bien
+          </Link>
+
+          <Link href="/contact" className="relative py-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">
+            Contact
+          </Link>
+
           {session && (
             <Link
               href={dashboardHref}
@@ -82,6 +91,10 @@ export async function Navbar() {
 
         {/* Partie droite */}
         <div className="flex items-center gap-3">
+          <Link href="/estimation" aria-label="Estimer mon bien" title="Estimer mon bien" className="flex size-9 shrink-0 items-center justify-center rounded-xl text-primary hover:bg-secondary sm:size-auto sm:gap-1.5 sm:px-2 sm:py-2 lg:hidden">
+            <Calculator className="size-5" aria-hidden="true" />
+            <span className="hidden text-xs font-semibold sm:inline">Estimer mon bien</span>
+          </Link>
           {!session ? (
             <Link
               href="/login"

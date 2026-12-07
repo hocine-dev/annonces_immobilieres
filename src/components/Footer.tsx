@@ -3,9 +3,9 @@ import Link from "next/link";
 
 const navigation = [
   { label: "Accueil", href: "/" },
-  { label: "Annonces", href: "#annonces" },
-  { label: "Estimation", href: "#" },
-  { label: "Contact", href: "#" },
+  { label: "Annonces", href: "/annonces" },
+  { label: "Estimation", href: "/estimation" },
+  { label: "Contact", href: "/contact" },
 ];
 
 const services = [

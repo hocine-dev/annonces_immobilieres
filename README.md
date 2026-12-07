@@ -147,3 +147,13 @@ npm run build
 Le TP vérifie notamment les autorisations et l'absence de faille IDOR, les validations Zod, le rendu HTML côté serveur, les codes de réponse HTTP et le nombre de requêtes SQL effectuées pour la liste des annonces.
 
 La démarche d'utilisation et de vérification critique de l'assistance IA est documentée dans **[`AI.md`](AI.md)**.
+
+## 5. Estimation immobilière
+
+La page `/estimation` accepte une description libre ou des réponses successives. Le conseiller demande le type de logement, la commune et la surface habitable. Il répond aussi aux questions courantes sur la méthode et les caractéristiques d’un bien. Le serveur traite chaque message sans enregistrer la conversation. L’estimation est accessible sans compte ni clé d’API.
+
+La base utilise les [ventes DVF géolocalisées de la DGFiP](https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees/) (licence ouverte 2.0) et l’[API Découpage administratif](https://geo.api.gouv.fr/decoupage-administratif/communes). La version fournie couvre janvier 2025 à juin 2026. Pour l’actualiser, exécuter `python3 scripts/update-estimation-data.py` et déployer la base générée dans `src/lib/estimation/market-data.json`.
+
+Chaque comparaison retient des ventes d’un seul logement par mutation, dans la même commune et du même type. La tranche de surface est utilisée lorsqu’elle compte au moins huit ventes. Si elle en compte moins, la comparaison s’étend aux ventes du même type dans la commune et le résultat le précise. Le conseiller demande davantage de précision ou s’abstient de donner un prix quand les références sont insuffisantes. Le prix médian et les quartiles DVF sont ramenés à la surface du bien. Les prestations et l’état éclairent la discussion sans être convertis en primes ou décotes fixes.
+
+Pour la location, la [Carte des loyers du ministère du Logement](https://www.ecologie.gouv.fr/politiques-publiques/carte-loyers) fournit des indicateurs de loyer d’annonce au m², charges comprises, pour des logements non meublés. Elle distingue les maisons, les appartements et, si le nombre de pièces est précisé, les appartements d’une à deux pièces et ceux de trois pièces ou plus. Le résultat adapte l’indicateur et ses bornes à la surface saisie et indique quand le repère repose sur un groupe de communes ou doit être interprété avec prudence. Le millésime livré est 2025. Pour actualiser la base, lancer `python3 scripts/update-rent-data.py 2025` avec le millésime publié voulu. Source de la carte selon l’attribution demandée par son producteur : « Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin ».

@@ -90,6 +90,9 @@ export default async function AnnoncesPage({
     where: {
       statut: "PUBLIE",
 
+      // Nous utilisons le spread conditionnel pour construire dynamiquement
+      // le WHERE et n'ajouter que les filtres renseignés par l'utilisateur.
+
       ...(filters.ville && {
         ville: filters.ville,
       }),
